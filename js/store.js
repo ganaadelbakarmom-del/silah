@@ -1,6 +1,7 @@
 // المخزن المشترك بين حساب الطالبة وحساب السائق.
 // يحفظ في التخزين المحلي للمتصفح، ويعمل في الذاكرة إن تعذّر ذلك.
 import { makeSeed } from './data.js';
+import { g } from './i18n.js';
 
 const KEY = 'silah-prototype-v2';
 
@@ -78,7 +79,7 @@ export function register(role, data) {
 
 export function validateAccount(d, list, exceptId, withPassword) {
   const e = {};
-  if (!d.name || d.name.trim().length < 3) e.name = 'اكتبي الاسم الكامل (3 أحرف على الأقل)';
+  if (!d.name || d.name.trim().length < 3) e.name = `${g('اكتبي', 'اكتب')} الاسم الكامل (3 أحرف على الأقل)`;
   if (!d.email || !emailOk(d.email.trim())) e.email = 'بريد إلكتروني غير صالح';
   else if (emailTaken(list, d.email.trim(), exceptId)) e.email = 'هذا البريد مسجّل مسبقًا';
   if (!d.phone || !phoneOk(d.phone)) e.phone = 'رقم الهاتف من 9 إلى 15 رقمًا';

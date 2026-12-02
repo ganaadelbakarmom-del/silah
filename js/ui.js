@@ -1,4 +1,5 @@
 // أدوات الواجهة المشتركة: الأيقونات، الرسائل، النوافذ، الصور، والنماذج.
+import { g } from './i18n.js';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmt = (n) => Number(n).toLocaleString('en-US');
 export const money = (n) => `${fmt(n)} ريال`;
@@ -99,10 +100,10 @@ export function field(label, name, input, hint = '') {
   return `<div class="field" data-f="${name}"><label for="f-${name}">${label}</label>${input}${hint ? `<small class="hint">${hint}</small>` : ''}${errSlot(name)}</div>`;
 }
 export const inp = (name, value = '', type = 'text', extra = '') => `<input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}" ${extra}>`;
-export const sel = (name, options, value = '', placeholder = 'اختاري') =>
+export const sel = (name, options, value = '', placeholder = g('اختاري', 'اختر')) =>
   `<select id="f-${name}" name="${name}"><option value="">${placeholder}</option>${options.map((o) => `<option${o === value ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
-export const checks = (name, options, values = []) =>
-  `<div class="checks" id="f-${name}" role="group">${options.map((o) => `<label class="check"><input type="checkbox" name="${name}" value="${esc(o)}"${values.includes(o) ? ' checked' : ''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+export const checks = (name, options, values = [], labels = null) =>
+  `<div class="checks" id="f-${name}" role="group">${options.map((o, i) => `<label class="check"><input type="checkbox" name="${name}" value="${esc(o)}"${values.includes(o) ? ' checked' : ''}><span>${esc(labels ? labels[i] : o)}</span></label>`).join('')}</div>`;
 
 export function readForm(form, multi = []) {
   const fd = new FormData(form);
@@ -122,7 +123,7 @@ export function showErrors(form, errors) {
   if (keys.length) {
     const first = form.querySelector(`[name="${keys[0]}"]`);
     if (first) first.focus();
-    toast('راجعي الحقول المعلَّمة بالأحمر', 'err');
+    toast(g('راجعي الحقول المعلَّمة بالأحمر', 'راجع الحقول المعلَّمة بالأحمر'), 'err');
   }
   return keys.length === 0;
 }

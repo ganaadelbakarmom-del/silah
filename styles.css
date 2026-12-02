@@ -288,3 +288,21 @@ td.n{white-space:nowrap}
 .ai-details{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
 .ai-details summary{cursor:pointer;font-weight:700;color:var(--wine);min-height:32px}
 .ai-details pre{white-space:pre-wrap;overflow-x:auto;background:var(--beige);border-radius:10px;padding:10px;font-size:13px;line-height:1.7;direction:rtl}
+
+/* حقائق سبب الاقتراح */
+.why-facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.why-facts li{display:inline-flex;align-items:center;gap:4px;background:var(--beige);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:500}
+.why-facts .ic{width:15px;height:15px;color:var(--wine)}
+.why-facts li.over{background:var(--warn-bg);color:var(--warn)}
+
+/* وسوم البطاقة */
+.badges{display:flex;flex-wrap:wrap;gap:6px}
+.tag-badge{background:var(--wine);color:#fff;border-radius:999px;padding:3px 12px;font-family:'Cairo',Tahoma,sans-serif;font-weight:700;font-size:13px}
+.tag-badge+.tag-badge{background:var(--wine-soft);color:var(--wine)}
+
+/* واجهة السائق */
+.route-row{display:flex;gap:8px}
+.route-row input{flex:1}
+.route-row .btn{flex:none}
+.btn.danger-fill{background:var(--err);border-color:var(--err)}
+.btn.danger-fill:hover{background:#9a1c12}

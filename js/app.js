@@ -6,6 +6,7 @@ import * as driver from './driver.js';
 import { DEMO_PASSWORD } from './data.js';
 import { esc, icon, toast, closeModal, openModal, field, inp, readForm, showErrors, readImage } from './ui.js';
 import { demoNote } from './layout.js';
+import { g } from './i18n.js';
 
 const ROLE = { student: 'طالبة', driver: 'سائق / صاحب باص' };
 
@@ -77,7 +78,7 @@ ${demoNote()}
   ${role === 'student' ? field('تأكيد كلمة المرور', 'confirm', inp('confirm', '', 'password', 'autocomplete="new-password" dir="ltr"'))
     : field('صورة شخصية تجريبية <small>(اختياري)</small>', 'photo', '<input id="f-photo" name="photo" type="file" accept="image/*">')}
   </div>
-  <p class="muted small">نموذج أولي: لا تستخدمي كلمة مرور حقيقية؛ البيانات تُحفظ في هذا المتصفح فقط.</p>
+  <p class="muted small">نموذج أولي: ${role === 'driver' ? 'لا تستخدم' : 'لا تستخدمي'} كلمة مرور حقيقية؛ البيانات تُحفظ في هذا المتصفح فقط.</p>
   <button class="btn wide" type="submit">إنشاء الحساب</button>
 </form>`;
     return `<div class="auth-wrap"><section class="card auth-card">
@@ -86,7 +87,7 @@ ${demoNote()}
 <p class="eyebrow">${ROLE[role]}</p>
 <h1>${mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب جديد'}</h1>
 ${body}
-<p class="switch">${mode === 'login' ? 'ليس لديك حساب؟' : 'لديك حساب؟'} <button class="link" data-go="auth" data-role="${role}" data-mode="${other}">${mode === 'login' ? 'أنشئي حسابًا جديدًا' : 'سجّلي الدخول'}</button></p>
+<p class="switch">${mode === 'login' ? 'ليس لديك حساب؟' : 'لديك حساب؟'} <button class="link" data-go="auth" data-role="${role}" data-mode="${other}">${mode === 'login' ? (role === 'driver' ? 'أنشئ حسابًا جديدًا' : 'أنشئي حسابًا جديدًا') : (role === 'driver' ? 'سجّل الدخول' : 'سجّلي الدخول')}</button></p>
 </section></div>`;
   },
 };
@@ -117,6 +118,7 @@ function render() {
   const g = guard(nav.route);
   if (g !== nav.route) { nav.route = g; nav.params = {}; }
   const view = routes[nav.route] || routes.welcome;
+  document.body.dataset.role = S.db.session ? S.db.session.role : (nav.route === 'auth' ? (nav.params.role === 'driver' ? 'driver' : 'student') : '');
   document.getElementById('root').innerHTML = view();
   document.title = 'صِلَّة — النموذج الأولي';
 }
@@ -130,11 +132,11 @@ const actions = {
   demoLogin: (_, el) => {
     const role = el.dataset.role;
     const res = S.login(role, role === 'student' ? 'student@silah.test' : 'driver@silah.test', DEMO_PASSWORD);
-    if (!res.ok) return toast('الحساب التجريبي غير موجود — أعيدي البيانات التجريبية', 'err');
+    if (!res.ok) return toast(`الحساب التجريبي غير موجود — ${g('أعيدي', 'أعد')} البيانات التجريبية`, 'err');
     toast(`مرحبًا ${res.user.name.split(' ')[0]}`);
     go(homeFor());
   },
-  resetDemo: () => openModal(`<h2>إعادة البيانات التجريبية؟</h2><p>تُحذف الحسابات والباصات والطلبات التي أضفتها، وتعود البيانات الأصلية. ستحتاجين إلى تسجيل الدخول من جديد.</p>
+  resetDemo: () => openModal(`<h2>إعادة البيانات التجريبية؟</h2><p>تُحذف الحسابات والباصات والطلبات المضافة، وتعود البيانات الأصلية، ويلزم تسجيل الدخول من جديد.</p>
 <div class="row-end"><button class="btn ghost" data-act="closeModal">إلغاء</button><button class="btn" data-act="confirmReset">إعادة البيانات</button></div>`),
   confirmReset: () => { S.resetDemo(); nav.flags = {}; closeModal(); toast('أُعيدت البيانات التجريبية'); go('welcome'); },
 };
@@ -145,8 +147,8 @@ const forms = {
   login: (f) => {
     const d = readForm(f);
     const e = {};
-    if (!d.email) e.email = 'أدخلي البريد الإلكتروني';
-    if (!d.password) e.password = 'أدخلي كلمة المرور';
+    if (!d.email) e.email = `${g('أدخلي', 'أدخل')} البريد الإلكتروني`;
+    if (!d.password) e.password = `${g('أدخلي', 'أدخل')} كلمة المرور`;
     if (!showErrors(f, e)) return;
     const res = S.login(f.dataset.role, d.email, d.password);
     if (!res.ok) return showErrors(f, { password: res.error });
@@ -195,7 +197,7 @@ document.addEventListener('submit', async (e) => {
   const fn = forms[f.dataset.form];
   const btn = f.querySelector('[type="submit"]');
   if (btn) btn.disabled = true;
-  try { await fn(f); } catch (err) { console.error(err); toast('حدث خطأ غير متوقع، حاولي مرة أخرى', 'err'); }
+  try { await fn(f); } catch (err) { console.error(err); toast(`حدث خطأ غير متوقع، ${g('حاولي', 'حاول')} مرة أخرى`, 'err'); }
   finally { if (btn && btn.isConnected) btn.disabled = false; }
 });
 

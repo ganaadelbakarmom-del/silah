@@ -5,7 +5,7 @@ import { shell, pageHead, backBtn } from './layout.js';
 import { AREAS, UNIS, DAYS, VEHICLES } from './data.js';
 import {
   esc, fmt, money, icon, toast, busImage, avatar, sticker, statusChip, stars, field, inp, sel, checks,
-  readForm, showErrors, readImage, empty, dateAr,
+  readForm, showErrors, readImage, empty, dateAr, openModal, closeModal,
 } from './ui.js';
 
 const LEVEL = { high: ['مرتفع', 'high'], mid: ['متوسط', 'mid'], low: ['منخفض', 'low'] };
@@ -44,7 +44,11 @@ ${busImage(b, 'small')}
 }
 
 function busForm(b) {
-  const v = b || { type: '', model: '', plate: '', totalSeats: '', areas: [], unis: [], route: '', days: [], depart: '', ret: '', price: '' };
+  const v = b || { type: '', model: '', plate: '', totalSeats: '', areas: [], unis: [], route: '', days: ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء'], depart: '', ret: '', price: '' };
+  // عدد الطالبات في كل حي (من مؤشر الطلب) يساعد السائق على اختيار مناطقه
+  const counts = Object.fromEntries(S.demand().rows.map((r) => [r.area, r.count]));
+  const nStudents = (n) => (n === 1 ? 'طالبة واحدة' : n === 2 ? 'طالبتان' : n <= 10 ? `${n} طالبات` : `${n} طالبة`);
+  const areaLabels = AREAS.map((a) => (counts[a] ? `${a} · ${nStudents(counts[a])}` : a));
   return `<form class="card" data-form="bus" data-id="${b ? esc(b.id) : ''}" novalidate>
 <p class="id-preview">الرقم التعريفي: <b dir="ltr">${b ? esc(b.id) : esc(S.nextBusId())}</b> <small>${b ? '' : '(يُولَّد تلقائيًا ولا يتكرر)'}</small></p>
 <div class="grid3">
@@ -56,9 +60,9 @@ ${field('رقم اللوحة', 'plate', inp('plate', v.plate, 'text', 'placehold
 ${field('صورة الباص <small>(اختياري)</small>', 'photo', '<input id="f-photo" name="photo" type="file" accept="image/*">', 'إن لم تُرفع صورة يظهر رسم توضيحي')}
 ${field('عدد المقاعد الكلي', 'totalSeats', inp('totalSeats', v.totalSeats, 'number', 'inputmode="numeric" min="4" max="60"'))}
 </div>
-${field('المناطق التي يخدمها', 'areas', checks('areas', AREAS, v.areas), 'المنطقة الأولى المختارة تُعد نقطة الانطلاق')}
+${field('المناطق التي يخدمها', 'areas', checks('areas', AREAS, v.areas, areaLabels), 'الرقم بجانب كل حي = عدد الطالبات المسجلات فيه. أول منطقة مختارة تُعد نقطة الانطلاق')}
 ${field('الجامعات', 'unis', checks('unis', UNIS, v.unis))}
-${field('مسار الباص', 'route', inp('route', v.route, 'text', 'placeholder="الشرج ← فوه القديمة ← جامعة حضرموت" maxlength="120"'))}
+${field('مسار الباص', 'route', `<div class="route-row">${inp('route', v.route, 'text', 'placeholder="الشرج ← فوه القديمة ← جامعة حضرموت" maxlength="120"')}<button type="button" class="btn ghost" data-act="suggestRoute">اقترح المسار</button></div>`, 'اختر المناطق والجامعات ثم اضغط «اقترح المسار» ليُكتب تلقائيًا، وعدّله إن أردت')}
 ${field('أيام العمل', 'days', checks('days', DAYS, v.days))}
 <div class="grid3">
 ${field('وقت الذهاب (الوصول للجامعة)', 'depart', inp('depart', v.depart, 'time'))}
@@ -177,14 +181,32 @@ ${pageHead('الملف الشخصي')}
 
 export const actions = {
   accept: (id) => {
+    const r = S.db.requests.find((x) => x.id === id);
+    const name = r ? S.student(r.studentId).name.split(' ')[0] : '';
     const res = S.decide(S.me().id, id, 'accepted');
-    toast(res.ok ? 'تم قبول الطلب وحُجز مقعد للطالبة' : res.error, res.ok ? 'ok' : 'err');
+    toast(res.ok ? `تم قبول طلب ${name} وحُجز لها مقعد` : res.error, res.ok ? 'ok' : 'err');
     rerender();
   },
   reject: (id) => {
+    const r = S.db.requests.find((x) => x.id === id);
+    if (!r) return;
+    const s = S.student(r.studentId);
+    openModal(`<h2>رفض طلب ${esc(s.name)}؟</h2><p>ستظهر لها حالة الطلب «مرفوض»، ولن يتغير عدد المقاعد.</p>
+<div class="row-end"><button class="btn ghost" data-act="closeModal">تراجع</button><button class="btn danger-fill" data-act="confirmReject" data-id="${esc(id)}">رفض الطلب</button></div>`);
+  },
+  confirmReject: (id) => {
+    closeModal();
     const res = S.decide(S.me().id, id, 'rejected');
     toast(res.ok ? 'تم رفض الطلب' : res.error, res.ok ? 'warn' : 'err');
     rerender();
+  },
+  suggestRoute: (_, el) => {
+    const f = el.closest('form');
+    const pick = (n) => [...f.querySelectorAll(`[name="${n}"]:checked`)].map((x) => x.value);
+    const areas = pick('areas'); const unis = pick('unis');
+    if (!areas.length || !unis.length) return toast('اختر المناطق والجامعات أولًا', 'warn');
+    f.querySelector('[name="route"]').value = [...areas, ...unis].join(' ← ');
+    toast('تمت كتابة المسار، تقدر تعدّله');
   },
 };
 

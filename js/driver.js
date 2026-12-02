@@ -182,6 +182,17 @@ ${pageHead('الملف الشخصي')}
 export const actions = {
   accept: (id) => {
     const r = S.db.requests.find((x) => x.id === id);
+    if (!r) return;
+    const st = S.student(r.studentId); const b = S.bus(r.busId);
+    openModal(`<h2>قبول طلب ${esc(st.name)}؟</h2>
+<dl class="kv"><div><dt>الباص</dt><dd dir="ltr">${esc(b.id)}</dd></div><div><dt>الحي والجامعة</dt><dd>${esc(st.area)} · ${esc(st.uni)}</dd></div>
+<div><dt>الدوام</dt><dd>${esc(st.days.join('، '))} · ${esc(st.arrive)}–${esc(st.leave)}</dd></div><div><dt>المقاعد بعد القبول</dt><dd>${Math.max(0, S.availableSeats(b) - 1)} من ${b.totalSeats}</dd></div></dl>
+<p>سيُحجز لها مقعد، وتتغير حالة طلبها إلى «مقبول»، ويظهر لك رقم هاتفها.</p>
+<div class="row-end"><button class="btn ghost" data-act="closeModal">تراجع</button><button class="btn" data-act="confirmAccept" data-id="${esc(id)}">قبول الطلب</button></div>`);
+  },
+  confirmAccept: (id) => {
+    closeModal();
+    const r = S.db.requests.find((x) => x.id === id);
     const name = r ? S.student(r.studentId).name.split(' ')[0] : '';
     const res = S.decide(S.me().id, id, 'accepted');
     toast(res.ok ? `تم قبول طلب ${name} وحُجز لها مقعد` : res.error, res.ok ? 'ok' : 'err');
